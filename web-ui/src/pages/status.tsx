@@ -16,6 +16,7 @@ import { useTheme } from "../hooks/use-theme";
 import { formatBandwidth, formatBytes, formatDuration } from "../lib/format";
 import type { Locale } from "../lib/locale";
 import { mergeClients } from "../lib/status";
+import { NO_EXTERNAL_M3U_OR_EPG_ERROR } from "../lib/url";
 import type { ClientRow, LogEntry, StatusPayload } from "../types";
 import type { ConnectionState } from "../types/ui";
 
@@ -38,7 +39,7 @@ function StatusPage() {
 
   const { theme, setTheme } = useTheme("rtp2httpd-status-theme");
   const { bandwidthUnit, setBandwidthUnit } = useBandwidthUnit("rtp2httpd-status-bandwidth-unit");
-  const { disconnectClient, setLogLevel, clearLogs, reloadConfig, restartWorkers } = useStatusApi();
+  const { disconnectClient, setLogLevel, clearLogs, reloadConfig, reloadM3u, restartWorkers } = useStatusApi();
 
   const [connectionState, setConnectionState] = useState<ConnectionState>("reconnecting");
   const [payload, setPayload] = useState<StatusPayload | null>(null);
@@ -133,6 +134,16 @@ function StatusPage() {
       window.alert(`Failed to clear logs: ${error}`);
     }
   }, [clearLogs]);
+
+  const handleReloadM3u = useCallback(async () => {
+    try {
+      await reloadM3u();
+    } catch (error) {
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      const detail = rawMessage === NO_EXTERNAL_M3U_OR_EPG_ERROR ? t("noExternalM3uOrEpg") : rawMessage;
+      window.alert(`${t("reloadM3uFailed")}: ${detail}`);
+    }
+  }, [reloadM3u, t]);
 
   const handleReloadConfig = useCallback(async () => {
     try {
@@ -249,6 +260,7 @@ function StatusPage() {
           />
 
           <ServiceControlSection
+            onReloadM3u={handleReloadM3u}
             onReloadConfig={handleReloadConfig}
             onRestartWorkers={handleRestartWorkers}
             onClearLogs={handleClearLogs}
