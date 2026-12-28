@@ -497,11 +497,16 @@ function PlayerPage() {
 
   const handleReloadM3u = useCallback(async () => {
     if (isReloadingM3u || isLoading) return;
+    const startedAt = Date.now();
     setIsReloadingM3u(true);
 
     try {
       await requestReloadM3u();
     } catch (err) {
+      const remaining = 400 - (Date.now() - startedAt);
+      if (remaining > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remaining));
+      }
       if (!isMountedRef.current) return;
       const rawMessage = err instanceof Error ? err.message : String(err);
       const message =
@@ -881,7 +886,7 @@ function PlayerPage() {
           </div>
         </Card>
       </div>
-      <PlayerToast toast={toast} />
+      <PlayerToast toast={toast} position="fixed" />
     </div>
   );
 }
